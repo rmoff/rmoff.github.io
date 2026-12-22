@@ -396,6 +396,19 @@ You configure this deploy key against <strong>the target repository that holds y
         <span style="color: #e6db74">sha=$(git ls-remote https://github.com/rmoff/rmoff.github.io refs/heads/master | cut -f1)</span>
         <span style="color: #e6db74">./scripts/wait-for-pages-build.sh rmoff/rmoff.github.io &#34;$sha&#34;</span>
 
+    <span style="color: #f8f8f2;background-color: #272822">-</span> <span style="color: #a6e22e">name</span><span style="color: #f8f8f2;background-color: #272822">:</span> <span style="color: #e6db74">Add PostHog annotations for new posts</span>
+      <span style="color: #a6e22e">timeout-minutes</span><span style="color: #f8f8f2;background-color: #272822">:</span> <span style="color: #ae81ff">10</span>  <span style="color: #94907a;font-style: italic"># bounds a stalled PostHog API so it can&#39;t hold the deploy slot</span>
+      <span style="color: #a6e22e">env</span><span style="color: #f8f8f2;background-color: #272822">:</span>
+        <span style="color: #a6e22e">POSTHOG_API_KEY</span><span style="color: #f8f8f2;background-color: #272822">:</span> <span style="color: #e6db74">${{ secrets.POSTHOG_ANNOTATIONS_KEY }}</span>
+      <span style="color: #a6e22e">run</span><span style="color: #f8f8f2;background-color: #272822">:</span> <span style="color: #f8f8f2;background-color: #272822">|</span>
+        <span style="color: #e6db74">set -o pipefail</span>
+        <span style="color: #e6db74">if [ -z &#34;$POSTHOG_API_KEY&#34; ]; then</span>
+          <span style="color: #e6db74">echo &#34;::warning::POSTHOG_ANNOTATIONS_KEY secret is not set; skipping PostHog annotations&#34;</span>
+          <span style="color: #e6db74">exit 0</span>
+        <span style="color: #e6db74">fi</span>
+        <span style="color: #e6db74">docker run --rm -v $(pwd):/src rmoff-blog:local list published \</span>
+          <span style="color: #e6db74">| python3 scripts/posthog_annotations.py</span>
+
     <span style="color: #f8f8f2;background-color: #272822">-</span> <span style="color: #a6e22e">name</span><span style="color: #f8f8f2;background-color: #272822">:</span> <span style="color: #e6db74">Check site size against the GitHub Pages limit</span>
       <span style="color: #94907a;font-style: italic"># Runs after the deploy, so a big site still publishes while it is under 1 GB; the failure is the warning.</span>
       <span style="color: #a6e22e">if</span><span style="color: #f8f8f2;background-color: #272822">:</span> <span style="color: #e6db74">${{ !cancelled() &amp;&amp; steps.size.outputs.mb != &#39;&#39; }}</span>
